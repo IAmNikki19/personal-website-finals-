@@ -1,13 +1,42 @@
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
+import { ValidationPipe } from '@nestjs/common';
+import { ExpressAdapter } from '@nestjs/platform-express';
+import express from 'express';
+import { AppModule } from '../src/app.module';
 
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+const server = express();
 
-  // Enable CORS so your frontend can call the API
-  app.enableCors();
+const createNestServer = async (expressInstance: express.Express) => {
+  const app = await NestFactory.create(
+    AppModule,
+    new ExpressAdapter(expressInstance),
+  );
 
-  // Start server on port (Vercel will override with its own handler)
-  await app.listen(3000);
+  app.enableCors({
+    origin: true,
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+    credentials: true,
+  });
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      transform: true,
+    }),
+  );
+
+  app.setGlobalPrefix('api');
+
+  await app.init();
+  return app;
+};
+
+// Cache the NestJS app across warm invocations
+let cachedApp: any;
+
+export default async function handler(req: any, res: any) {
+  if (!cachedApp) {
+    cachedApp = await createNestServer(server);
+  }
+  server(req, res);
 }
-bootstrap();
