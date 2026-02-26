@@ -1,18 +1,17 @@
 import { Controller, Get, Post, Body } from '@nestjs/common';
 import { GuestbookService } from './guestbook.service';
-import { CreateGuestbookDto } from './dto/create-guestbook.dto';
 
-@Controller('api/guestbook')
+@Controller('guestbook') // This makes your URL: your-site.vercel.app/guestbook
 export class GuestbookController {
   constructor(private readonly guestbookService: GuestbookService) {}
 
   @Get()
-  async getAllEntries() {
-    return this.guestbookService.getAllEntries();
+  async getAll() {
+    return await this.guestbookService.findAll();
   }
 
   @Post()
-  async createEntry(@Body() createGuestbookDto: CreateGuestbookDto) {
-    return this.guestbookService.createEntry(createGuestbookDto);
+  async create(@Body() body: { name: string; content: string }) {
+    return await this.guestbookService.create(body.name, body.content);
   }
 }

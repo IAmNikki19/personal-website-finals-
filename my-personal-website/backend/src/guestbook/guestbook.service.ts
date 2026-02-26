@@ -1,31 +1,20 @@
 import { Injectable } from '@nestjs/common';
-import { supabase } from '../config/supabase.config';
-import { CreateGuestbookDto } from './dto/create-guestbook.dto';
+import { createClient } from '@supabase/supabase-js';
 
 @Injectable()
 export class GuestbookService {
-  async getAllEntries() {
-    const { data, error } = await supabase
-      .from('guestbook_entries')
-      .select('*')
-      .order('created_at', { ascending: false });
+  private supabase = createClient(
+    'https://akiwljiefldoljalzpfk.supabase.co', 
+    'sb_publishable_qn4Kh6-2Qqs85wrRFxrgag_p9_lY9qJ'
+  );
 
-    if (error) throw error;
+  async findAll() {
+    const { data } = await this.supabase.from('comments').select('*');
     return data;
   }
 
-  async createEntry(createGuestbookDto: CreateGuestbookDto) {
-    const { data, error } = await supabase
-      .from('guestbook_entries')
-      .insert([{
-        name: createGuestbookDto.name,
-        email: createGuestbookDto.email || null,
-        message: createGuestbookDto.message,
-        created_at: new Date().toISOString(),
-      }])
-      .select();
-
-    if (error) throw error;
-    return data[0];
+  async create(name: string, content: string) {
+    const { data } = await this.supabase.from('comments').insert([{ name, content }]);
+    return data;
   }
 }
